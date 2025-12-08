@@ -7,6 +7,7 @@ interface ImageData {
   id: number;
   url: string;
   title?: string;
+  keyword?: string;
 }
 
 interface ImageGridProps {
@@ -41,6 +42,7 @@ export function ImageGrid({ images, isLoading, onImageClick }: ImageGridProps) {
           key={image.id}
           url={image.url}
           title={image.title || `Image ${image.id}`}
+          keyword={image.keyword}
           onClick={() => onImageClick(image)}
         />
       ))}

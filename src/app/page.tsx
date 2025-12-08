@@ -2,11 +2,13 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { ImageGrid, ImageViewer, Pagination } from "@/components/gallery";
+import { Button } from "@/components/ui/button";
 
 interface ImageData {
   id: number;
   url: string;
   title?: string;
+  keyword?: string;
 }
 
 interface PaginationData {
@@ -20,6 +22,7 @@ interface PaginationData {
 
 interface ApiResponse {
   images: ImageData[];
+  keywords?: string[];
   pagination: PaginationData;
   error?: string;
   message?: string;
@@ -30,6 +33,8 @@ const IMAGES_PER_PAGE = 12;
 export default function Home() {
   const [images, setImages] = useState<ImageData[]>([]);
   const [allLoadedImages, setAllLoadedImages] = useState<ImageData[]>([]);
+  const [keywords, setKeywords] = useState<string[]>([]);
+  const [selectedKeyword, setSelectedKeyword] = useState<string>("");
   const [pagination, setPagination] = useState<PaginationData | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
@@ -39,14 +44,20 @@ export default function Home() {
   const [selectedImage, setSelectedImage] = useState<ImageData | null>(null);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
 
-  const fetchImages = useCallback(async (page: number) => {
+  const fetchImages = useCallback(async (page: number, keyword: string = "") => {
     setIsLoading(true);
     setError(null);
 
     try {
-      const response = await fetch(
-        `/api/images?page=${page}&limit=${IMAGES_PER_PAGE}`
-      );
+      const params = new URLSearchParams({
+        page: page.toString(),
+        limit: IMAGES_PER_PAGE.toString(),
+      });
+      if (keyword) {
+        params.set("keyword", keyword);
+      }
+
+      const response = await fetch(`/api/images?${params.toString()}`);
       const data: ApiResponse = await response.json();
 
       if (data.error) {
@@ -55,6 +66,9 @@ export default function Home() {
       } else {
         setImages(data.images);
         setPagination(data.pagination);
+        if (data.keywords) {
+          setKeywords(data.keywords);
+        }
 
         // Keep track of all loaded images for viewer navigation
         setAllLoadedImages((prev) => {
@@ -73,12 +87,18 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    fetchImages(currentPage);
-  }, [currentPage, fetchImages]);
+    fetchImages(currentPage, selectedKeyword);
+  }, [currentPage, selectedKeyword, fetchImages]);
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleKeywordClick = (keyword: string) => {
+    setSelectedKeyword(keyword);
+    setCurrentPage(1);
+    setAllLoadedImages([]);
   };
 
   const handleImageClick = (image: ImageData) => {
@@ -110,10 +130,45 @@ export default function Home() {
           </div>
         ) : (
           <>
+            {/* Keyword Filter */}
+            {keywords.length > 0 && (
+              <div className="mb-6">
+                <div className="mb-2 text-sm font-medium text-muted-foreground">
+                  Filter by keyword:
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant={selectedKeyword === "" ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => handleKeywordClick("")}
+                    className="text-xs"
+                  >
+                    All
+                  </Button>
+                  {keywords.map((keyword) => (
+                    <Button
+                      key={keyword}
+                      variant={selectedKeyword === keyword ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => handleKeywordClick(keyword)}
+                      className="text-xs"
+                    >
+                      {keyword}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Stats */}
             {pagination && !isLoading && (
               <div className="mb-4 text-center text-sm text-muted-foreground">
                 Showing {images.length} of {pagination.totalImages} images
+                {selectedKeyword && (
+                  <span className="ml-1">
+                    for &quot;{selectedKeyword}&quot;
+                  </span>
+                )}
               </div>
             )}
 

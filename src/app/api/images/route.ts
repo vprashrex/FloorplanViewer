@@ -7,6 +7,7 @@ export interface ImageData {
   id: number;
   url: string;
   title?: string;
+  keyword?: string;
 }
 
 function getExcelFile(): string | null {
@@ -42,19 +43,34 @@ function readExcelFile(filePath: string): ImageData[] {
     const titleKey = Object.keys(row).find((key) =>
       ["title", "name", "description", "alt"].includes(key.toLowerCase())
     );
+    const keywordKey = Object.keys(row).find((key) =>
+      ["keyword", "keywords", "tag", "tags", "query"].includes(key.toLowerCase())
+    );
 
     return {
       id: index + 1,
       url: urlKey ? String(row[urlKey]) : "",
       title: titleKey ? String(row[titleKey]) : `Image ${index + 1}`,
+      keyword: keywordKey ? String(row[keywordKey]) : undefined,
     };
   }).filter((item) => item.url); // Filter out entries without URLs
+}
+
+function getUniqueKeywords(images: ImageData[]): string[] {
+  const keywords = new Set<string>();
+  images.forEach((img) => {
+    if (img.keyword) {
+      keywords.add(img.keyword);
+    }
+  });
+  return Array.from(keywords).sort();
 }
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const page = parseInt(searchParams.get("page") || "1", 10);
   const limit = parseInt(searchParams.get("limit") || "12", 10);
+  const keywordFilter = searchParams.get("keyword") || "";
 
   try {
     const excelPath = getExcelFile();
@@ -70,14 +86,22 @@ export async function GET(request: NextRequest) {
     }
 
     const allImages = readExcelFile(excelPath);
-    const totalImages = allImages.length;
+    const allKeywords = getUniqueKeywords(allImages);
+
+    // Filter by keyword if provided
+    const filteredImages = keywordFilter
+      ? allImages.filter((img) => img.keyword === keywordFilter)
+      : allImages;
+
+    const totalImages = filteredImages.length;
     const totalPages = Math.ceil(totalImages / limit);
     const startIndex = (page - 1) * limit;
     const endIndex = startIndex + limit;
-    const images = allImages.slice(startIndex, endIndex);
+    const images = filteredImages.slice(startIndex, endIndex);
 
     return NextResponse.json({
       images,
+      keywords: allKeywords,
       pagination: {
         currentPage: page,
         totalPages,
