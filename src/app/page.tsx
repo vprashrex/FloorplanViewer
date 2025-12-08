@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { ImageGrid, ImageViewer, Pagination } from "@/components/gallery";
-import { Button } from "@/components/ui/button";
+import { ImageGrid, ImageViewer, Pagination, KeywordFilter } from "@/components/gallery";
 
 interface ImageData {
   id: number;
@@ -132,32 +131,11 @@ export default function Home() {
           <>
             {/* Keyword Filter */}
             {keywords.length > 0 && (
-              <div className="mb-6">
-                <div className="mb-2 text-sm font-medium text-muted-foreground">
-                  Filter by keyword:
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant={selectedKeyword === "" ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => handleKeywordClick("")}
-                    className="text-xs"
-                  >
-                    All
-                  </Button>
-                  {keywords.map((keyword) => (
-                    <Button
-                      key={keyword}
-                      variant={selectedKeyword === keyword ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => handleKeywordClick(keyword)}
-                      className="text-xs"
-                    >
-                      {keyword}
-                    </Button>
-                  ))}
-                </div>
-              </div>
+              <KeywordFilter
+                keywords={keywords}
+                selectedKeyword={selectedKeyword}
+                onKeywordChange={handleKeywordClick}
+              />
             )}
 
             {/* Stats */}
